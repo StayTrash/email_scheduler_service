@@ -1,0 +1,52 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model Sender {
+  id        String          @id @default(cuid())
+  name      String
+  email     String
+  smtpUser  String
+  smtpPass  String
+  createdAt DateTime        @default(now())
+  schedules EmailSchedule[]
+}
+
+model EmailSchedule {
+  id                  String           @id @default(cuid())
+  senderId            String
+  subject             String
+  body                String
+  startTime           DateTime
+  delayBetweenSeconds Int
+  hourlyLimit         Int
+  createdAt           DateTime         @default(now())
+  sender              Sender           @relation(fields: [senderId], references: [id])
+  recipients          EmailRecipient[]
+}
+
+model EmailRecipient {
+  id             String        @id @default(cuid())
+  scheduleId     String
+  recipientEmail String
+  status         EmailStatus   @default(SCHEDULED)
+  scheduledAt    DateTime
+  sentAt         DateTime?
+  failedAt       DateTime?
+  lastError      String?
+  jobId          String?       @unique
+  schedule       EmailSchedule @relation(fields: [scheduleId], references: [id])
+
+  @@index([status])
+  @@index([scheduleId])
+}
+
+enum EmailStatus {
+  SCHEDULED
+  SENT
+  FAILED
+}
